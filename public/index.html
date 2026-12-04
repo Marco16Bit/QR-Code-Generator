@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="ro">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#10182b">
+    <title>QR Atelier</title>
+    <link rel="stylesheet" href="/styles.css">
+  </head>
+  <body>
+    <main class="layout">
+      <header class="topbar">
+        <a class="brand" href="/" aria-label="QR Atelier, pagina principală">
+          <span class="brand-mark" aria-hidden="true">▦</span>
+          <span>QR Atelier</span>
+        </a>
+        <span class="status"><span class="status-dot"></span> Generator QR</span>
+      </header>
+
+      <section class="intro">
+        <p class="eyebrow">Simplu. Rapid. Al tău.</p>
+        <h1>Transformă orice link<br>într-un <span>cod QR.</span></h1>
+        <p class="intro-copy">Introdu un URL sau orice text și creează un cod QR pe care îl poți salva ca imagine.</p>
+      </section>
+
+      <section class="workspace" aria-label="Generator de coduri QR">
+        <form id="qr-form" class="generator-card">
+          <label for="content">Text sau adresă URL</label>
+          <textarea id="content" name="content" placeholder="https://exemplu.ro" required></textarea>
+          <div class="form-footer">
+            <span id="char-count">0 / 2048 octeți</span>
+            <button id="generate-button" type="submit">
+              Generează codul <span aria-hidden="true">→</span>
+            </button>
+          </div>
+          <p id="form-message" class="message" role="status" aria-live="polite"></p>
+        </form>
+
+        <aside id="result-card" class="result-card" aria-live="polite">
+          <div id="empty-state" class="empty-state">
+            <span class="empty-icon" aria-hidden="true">▦</span>
+            <p>Codul tău QR va apărea aici</p>
+            <span>Introdu conținutul și apasă „Generează codul”.</span>
+          </div>
+          <div id="qr-result" class="qr-result" hidden>
+            <div class="qr-image-wrap"><img id="qr-image" alt="Cod QR generat"></div>
+            <a id="download-link" class="download-link" download="cod-qr.svg">Descarcă SVG <span aria-hidden="true">↓</span></a>
+          </div>
+        </aside>
+      </section>
+
+      <section class="history-section">
+        <div class="section-heading">
+          <div>
+            <p class="eyebrow">Generările tale</p>
+            <h2>Istoric recent</h2>
+          </div>
+          <span id="history-count" class="history-count">0 coduri</span>
+        </div>
+        <p id="history-empty" class="history-empty">Codurile generate vor apărea aici.</p>
+        <ul id="history-list" class="history-list"></ul>
+      </section>
+
+      <footer>Codurile sunt păstrate local în baza de date a aplicației.</footer>
+    </main>
+    <script src="/app.js" defer></script>
+  </body>
+</html>
