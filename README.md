@@ -18,6 +18,66 @@ Deschide [http://localhost:8080](http://localhost:8080). Pentru oprire, foloseș
 Parola din `compose.yaml` este doar pentru dezvoltare locală. Într-un mediu de
 producție, înlocuiește-o cu un secret și adaugă autentificare și TLS.
 
+## Deployment automat pe un VPS
+
+Workflow-ul [deploy.yml](./.github/workflows/deploy.yml) rulează la push pe `main`
+sau manual din GitHub Actions. Face build și type-check, se conectează prin SSH la VPS,
+rulează `git pull --ff-only origin main`, apoi `docker compose up`. Nu șterge volumul
+PostgreSQL. Cheile private nu trebuie comise în repository.
+
+VPS-ul trebuie să aibă Git, Docker Engine, Docker Compose v2.20+ și un utilizator care
+poate rula Docker. Clonează repository-ul pe VPS în directorul folosit de workflow,
+de exemplu. Directorul trebuie să fie scriibil de utilizatorul din `DEPLOY_SSH_USER`:
+
+```sh
+git clone https://github.com/Marco16Bit/QR-Code-Generator.git /opt/qr-code-generator
+```
+
+Pentru un repository privat, configurează pe VPS o cheie SSH read-only ca deploy key
+în GitHub, apoi clonează folosind URL-ul SSH. Această cheie VPS→GitHub este separată
+de cheia GitHub Actions→VPS din secrets.
+
+Înainte de primul deployment, creează în acel director un `.env` cu o parolă aleatorie:
+
+```sh
+cd /opt/qr-code-generator
+printf 'POSTGRES_DB=qrcode\nPOSTGRES_USER=qrcode\nPOSTGRES_PASSWORD=%s\n' "$(openssl rand -hex 32)" > .env
+chmod 600 .env
+```
+
+Workflow-ul verifică formatul parolei și nu suprascrie `.env`.
+Păstrează același `POSTGRES_PASSWORD` pentru un volum de bază de date deja inițializat;
+schimbarea variabilei nu rotește automat parola din PostgreSQL.
+
+Generează o cheie SSH dedicată pentru GitHub Actions. În PowerShell:
+
+```powershell
+New-Item -ItemType Directory -Force "$env:USERPROFILE\.ssh" | Out-Null
+ssh-keygen -t ed25519 -C "github-actions-qr-deploy" -f "$env:USERPROFILE\.ssh\qr-atelier-deploy"
+Get-Content "$env:USERPROFILE\.ssh\qr-atelier-deploy.pub" | ssh utilizator@server "umask 077; mkdir -p ~/.ssh; cat >> ~/.ssh/authorized_keys"
+```
+
+Lasă parola cheii goală la prompt pentru ca runner-ul automat să o poată folosi fără
+intervenție. Adaugă cheia publică doar în `authorized_keys` pe VPS; nu folosi cheia
+privată existentă `lab-ssh.pem`.
+
+Adaugă **doar cheia privată** `qr-atelier-deploy` ca secret în
+**GitHub → Settings → Secrets and variables → Actions**. Nu o comite și nu o trimite
+în conversații. Adaugă următoarele repository secrets:
+
+- `DEPLOY_SSH_HOST` — domeniul sau adresa IPv4 a VPS-ului.
+- `DEPLOY_SSH_USER` — utilizatorul configurat pe VPS.
+- `DEPLOY_SSH_PRIVATE_KEY` — cheia privată dedicată, în format OpenSSH.
+- `DEPLOY_PATH` — calea absolută a directorului, de exemplu `/opt/qr-code-generator`.
+- `DEPLOY_SSH_PORT` — opțional; implicit `22`.
+
+Nu este necesar un secret `known_hosts`: GitHub Actions folosește `accept-new` și
+acceptă cheia la prima conectare din fiecare runner. Prima cheie nu este verificată
+independent; pentru protecție mai strictă, fixeaz-o manual.
+
+Workflow-ul expune aplicația pe portul `8080`. Pentru un domeniu public configurează
+DNS-ul și un reverse proxy cu HTTPS pe VPS.
+
 ## Expirarea codurilor
 
 La generare poți alege 1, 3, 5, 7 zile sau „Întotdeauna”. Interfața afișează
