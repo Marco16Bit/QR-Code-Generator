@@ -22,9 +22,10 @@ producție, înlocuiește-o cu un secret și adaugă autentificare și TLS.
 
 Workflow-ul [deploy.yml](./.github/workflows/deploy.yml) rulează la push pe `main`
 sau manual din GitHub Actions. Se conectează prin SSH ca `ubuntu`, trece la root,
-intră în `DEPLOY_PATH`, rulează `git pull --ff-only origin main` și apoi
-`docker-compose up -d --build`. Build-ul are loc pe VPS. Volumul PostgreSQL nu este
-șters. Cheile private nu trebuie comise în repository.
+intră în `DEPLOY_PATH`, rulează `git pull --ff-only origin main`, apoi
+`docker-compose -f compose.yaml down` și `docker-compose -f compose.yaml up -d --build`.
+Build-ul are loc pe VPS. Volumul PostgreSQL nu este șters. Cheile private nu trebuie
+comise în repository.
 
 VPS-ul trebuie să aibă Git, Docker Engine, comanda `docker-compose` disponibilă pentru
 root și acces `sudo` fără parolă pentru utilizatorul `ubuntu`. Clonează repository-ul
@@ -70,8 +71,9 @@ Adaugă **doar cheia privată** `qr-atelier-deploy` ca secret în
 **GitHub → Settings → Secrets and variables → Actions**. Nu o comite și nu o trimite
 în conversații. Adaugă următoarele repository secrets:
 
-- `DEPLOY_SSH_HOST` — domeniul sau adresa IPv4 a VPS-ului.
-- `DEPLOY_SSH_PRIVATE_KEY` — cheia privată dedicată, în format OpenSSH.
+- `SSH_HOST` — domeniul sau adresa IPv4 a VPS-ului.
+- `SSH_USER` — utilizatorul SSH, de obicei `ubuntu`.
+- `SSH_KEY` — cheia privată dedicată, în format OpenSSH.
 - `DEPLOY_PATH` — calea absolută a directorului, de exemplu `/opt/qr-code-generator`.
 - `DEPLOY_SSH_PORT` — opțional; implicit `22`.
 

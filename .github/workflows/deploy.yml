@@ -1,45 +1,43 @@
-name: Deploy QR Atelier
+name: Deploy
 
 on:
   push:
     branches:
       - main
-  workflow_dispatch:
-
-permissions:
-  contents: read
-
-concurrency:
-  group: qr-atelier-production
-  cancel-in-progress: false
 
 jobs:
   deploy:
     runs-on: ubuntu-latest
     steps:
-      - name: Pull and restart application over SSH
+      - name: Deploy
         shell: bash
         env:
-          DEPLOY_SSH_HOST: ${{ secrets.DEPLOY_SSH_HOST }}
-          DEPLOY_SSH_PORT: ${{ secrets.DEPLOY_SSH_PORT || '22' }}
-          DEPLOY_SSH_PRIVATE_KEY: ${{ secrets.DEPLOY_SSH_PRIVATE_KEY }}
+          SSH_HOST: ${{ secrets.SSH_HOST }}
+          SSH_USER: ${{ secrets.SSH_USER }}
+          SSH_KEY: ${{ secrets.SSH_KEY }}
+          SSH_PORT: ${{ secrets.DEPLOY_SSH_PORT || '22' }}
           DEPLOY_PATH: ${{ secrets.DEPLOY_PATH }}
         run: |
           set -euo pipefail
-          : "${DEPLOY_SSH_HOST:?Missing DEPLOY_SSH_HOST secret}"
-          : "${DEPLOY_SSH_PRIVATE_KEY:?Missing DEPLOY_SSH_PRIVATE_KEY secret}"
+          : "${SSH_HOST:?Missing SSH_HOST secret}"
+          : "${SSH_USER:?Missing SSH_USER secret}"
+          : "${SSH_KEY:?Missing SSH_KEY secret}"
           : "${DEPLOY_PATH:?Missing DEPLOY_PATH secret}"
 
-          [[ "$DEPLOY_SSH_HOST" =~ ^[A-Za-z0-9][A-Za-z0-9.-]*$ ]] || {
-            echo "DEPLOY_SSH_HOST must be a DNS name or IPv4 address."
+          [[ "$SSH_HOST" =~ ^[A-Za-z0-9][A-Za-z0-9.-]*$ ]] || {
+            echo "SSH_HOST must be a DNS name or IPv4 address."
             exit 1
           }
-          if [[ ! "$DEPLOY_SSH_PORT" =~ ^[0-9]{1,5}$ ]]; then
-            echo "DEPLOY_SSH_PORT must be between 1 and 65535."
+          [[ "$SSH_USER" =~ ^[A-Za-z0-9][A-Za-z0-9._-]*$ ]] || {
+            echo "SSH_USER contains unsupported characters."
+            exit 1
+          }
+          if [[ ! "$SSH_PORT" =~ ^[0-9]{1,5}$ ]]; then
+            echo "SSH_PORT must be between 1 and 65535."
             exit 1
           fi
-          if (( 10#$DEPLOY_SSH_PORT < 1 || 10#$DEPLOY_SSH_PORT > 65535 )); then
-            echo "DEPLOY_SSH_PORT must be between 1 and 65535."
+          if (( 10#$SSH_PORT < 1 || 10#$SSH_PORT > 65535 )); then
+            echo "SSH_PORT must be between 1 and 65535."
             exit 1
           fi
           [[ "$DEPLOY_PATH" =~ ^/[A-Za-z0-9._/-]+$ && "$DEPLOY_PATH" != "/" &&
@@ -49,18 +47,17 @@ jobs:
           }
 
           install -m 700 -d "$HOME/.ssh"
-          trap 'rm -f "$HOME/.ssh/qr-atelier-deploy"' EXIT
-          printf '%s\n' "$DEPLOY_SSH_PRIVATE_KEY" > "$HOME/.ssh/qr-atelier-deploy"
-          chmod 600 "$HOME/.ssh/qr-atelier-deploy"
-          ssh-keygen -y -f "$HOME/.ssh/qr-atelier-deploy" >/dev/null
-          remote_command="sudo -i bash -lc 'cd \"$DEPLOY_PATH\" && git -c safe.directory=\"$DEPLOY_PATH\" pull --ff-only origin main && docker-compose up -d --build'"
-          # DEPLOY_PATH was validated above before being interpolated into this remote command.
+          trap 'rm -f "$HOME/.ssh/deploy_key"' EXIT
+          printf '%s\n' "$SSH_KEY" > "$HOME/.ssh/deploy_key"
+          chmod 600 "$HOME/.ssh/deploy_key"
+          ssh-keygen -y -f "$HOME/.ssh/deploy_key" >/dev/null
+          # DEPLOY_PATH is validated above before being interpolated into the remote command.
           # shellcheck disable=SC2029
           ssh \
-            -i "$HOME/.ssh/qr-atelier-deploy" \
-            -p "$DEPLOY_SSH_PORT" \
+            -i "$HOME/.ssh/deploy_key" \
+            -p "$SSH_PORT" \
             -o IdentitiesOnly=yes \
             -o BatchMode=yes \
             -o StrictHostKeyChecking=accept-new \
-            "ubuntu@$DEPLOY_SSH_HOST" \
-            "$remote_command"
+            "$SSH_USER@$SSH_HOST" \
+            "sudo -n -i bash -c \"cd '$DEPLOY_PATH' && git -c safe.directory='$DEPLOY_PATH' pull --ff-only origin main && docker-compose -f compose.yaml down && docker-compose -f compose.yaml up -d --build\""
