@@ -25,9 +25,10 @@ sau manual din GitHub Actions. Face build și type-check, se conectează prin SS
 rulează `git pull --ff-only origin main`, apoi `docker compose up`. Nu șterge volumul
 PostgreSQL. Cheile private nu trebuie comise în repository.
 
-VPS-ul trebuie să aibă Git, Docker Engine, Docker Compose v2.20+ și un utilizator care
-poate rula Docker. Clonează repository-ul pe VPS în directorul folosit de workflow,
-de exemplu. Directorul trebuie să fie scriibil de utilizatorul din `DEPLOY_SSH_USER`:
+VPS-ul trebuie să aibă Git, Docker Engine și Docker Compose v2.20+. Workflow-ul se
+conectează ca `root`, deci serverul trebuie să permită
+autentificare SSH pentru root cu cheie publică. Clonează repository-ul ca root în
+directorul folosit de workflow, de exemplu:
 
 ```sh
 git clone https://github.com/Marco16Bit/QR-Code-Generator.git /opt/qr-code-generator
@@ -54,19 +55,20 @@ Generează o cheie SSH dedicată pentru GitHub Actions. În PowerShell:
 ```powershell
 New-Item -ItemType Directory -Force "$env:USERPROFILE\.ssh" | Out-Null
 ssh-keygen -t ed25519 -C "github-actions-qr-deploy" -f "$env:USERPROFILE\.ssh\qr-atelier-deploy"
-Get-Content "$env:USERPROFILE\.ssh\qr-atelier-deploy.pub" | ssh utilizator@server "umask 077; mkdir -p ~/.ssh; cat >> ~/.ssh/authorized_keys"
+Get-Content "$env:USERPROFILE\.ssh\qr-atelier-deploy.pub" | ssh root@server "umask 077; mkdir -p ~/.ssh; cat >> ~/.ssh/authorized_keys"
 ```
 
-Lasă parola cheii goală la prompt pentru ca runner-ul automat să o poată folosi fără
-intervenție. Adaugă cheia publică doar în `authorized_keys` pe VPS; nu folosi cheia
-privată existentă `lab-ssh.pem`.
+Înlocuiește `server` cu domeniul sau IP-ul VPS-ului. Lasă parola cheii goală la prompt
+pentru ca runner-ul automat să o poată folosi fără intervenție. Adaugă cheia publică
+doar în `/root/.ssh/authorized_keys` pe VPS; nu folosi cheia privată existentă
+`lab-ssh.pem`. Accesul SSH ca root oferă drepturi complete pe server, deci folosește
+numai o cheie dedicată deployment-ului.
 
 Adaugă **doar cheia privată** `qr-atelier-deploy` ca secret în
 **GitHub → Settings → Secrets and variables → Actions**. Nu o comite și nu o trimite
 în conversații. Adaugă următoarele repository secrets:
 
 - `DEPLOY_SSH_HOST` — domeniul sau adresa IPv4 a VPS-ului.
-- `DEPLOY_SSH_USER` — utilizatorul configurat pe VPS.
 - `DEPLOY_SSH_PRIVATE_KEY` — cheia privată dedicată, în format OpenSSH.
 - `DEPLOY_PATH` — calea absolută a directorului, de exemplu `/opt/qr-code-generator`.
 - `DEPLOY_SSH_PORT` — opțional; implicit `22`.
