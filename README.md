@@ -71,9 +71,9 @@ Adaugă **doar cheia privată** `qr-atelier-deploy` ca secret în
 **GitHub → Settings → Secrets and variables → Actions**. Nu o comite și nu o trimite
 în conversații. Adaugă următoarele repository secrets:
 
-- `SSH_HOST` — domeniul sau adresa IPv4 a VPS-ului.
-- `SSH_USER` — utilizatorul SSH, de obicei `ubuntu`.
-- `SSH_KEY` — cheia privată dedicată, în format OpenSSH.
+- `DEPLOY_SSH_HOST` — domeniul sau adresa IPv4 a VPS-ului.
+- `DEPLOY_SSH_USER` — utilizatorul SSH, de obicei `ubuntu`.
+- `DEPLOY_SSH_PRIVATE_KEY` — cheia privată dedicată, în format OpenSSH.
 - `DEPLOY_PATH` — calea absolută a directorului, de exemplu `/opt/qr-code-generator`.
 - `DEPLOY_SSH_PORT` — opțional; implicit `22`.
 

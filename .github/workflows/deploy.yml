@@ -12,24 +12,24 @@ jobs:
       - name: Deploy
         shell: bash
         env:
-          SSH_HOST: ${{ secrets.SSH_HOST }}
-          SSH_USER: ${{ secrets.SSH_USER }}
-          SSH_KEY: ${{ secrets.SSH_KEY }}
+          SSH_HOST: ${{ secrets.DEPLOY_SSH_HOST }}
+          SSH_USER: ${{ secrets.DEPLOY_SSH_USER }}
+          SSH_KEY: ${{ secrets.DEPLOY_SSH_PRIVATE_KEY }}
           SSH_PORT: ${{ secrets.DEPLOY_SSH_PORT || '22' }}
           DEPLOY_PATH: ${{ secrets.DEPLOY_PATH }}
         run: |
           set -euo pipefail
-          : "${SSH_HOST:?Missing SSH_HOST secret}"
-          : "${SSH_USER:?Missing SSH_USER secret}"
-          : "${SSH_KEY:?Missing SSH_KEY secret}"
+          : "${SSH_HOST:?Missing DEPLOY_SSH_HOST secret}"
+          : "${SSH_USER:?Missing DEPLOY_SSH_USER secret}"
+          : "${SSH_KEY:?Missing DEPLOY_SSH_PRIVATE_KEY secret}"
           : "${DEPLOY_PATH:?Missing DEPLOY_PATH secret}"
 
           [[ "$SSH_HOST" =~ ^[A-Za-z0-9][A-Za-z0-9.-]*$ ]] || {
-            echo "SSH_HOST must be a DNS name or IPv4 address."
+            echo "DEPLOY_SSH_HOST must be a DNS name or IPv4 address."
             exit 1
           }
           [[ "$SSH_USER" =~ ^[A-Za-z0-9][A-Za-z0-9._-]*$ ]] || {
-            echo "SSH_USER contains unsupported characters."
+            echo "DEPLOY_SSH_USER contains unsupported characters."
             exit 1
           }
           if [[ ! "$SSH_PORT" =~ ^[0-9]{1,5}$ ]]; then
