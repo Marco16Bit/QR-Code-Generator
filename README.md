@@ -41,7 +41,10 @@ Pentru un repository privat, configurează pentru utilizatorul `ubuntu` o cheie 
 read-only ca deploy key în GitHub, apoi clonează folosind URL-ul SSH. Această cheie
 VPS→GitHub este separată de cheia GitHub Actions→VPS din secrets.
 
-Înainte de primul deployment, creează în acel director un `.env` cu o parolă aleatorie:
+Fișierul `.env` este opțional. Fără el, Compose folosește parola locală implicită
+`qrcode_dev_password`; aceasta nu este potrivită pentru un deployment expus public.
+Pentru o bază de date nouă, creează înainte de primul deployment un `.env` cu parolă
+aleatorie:
 
 ```sh
 cd /opt/qr-code-generator
@@ -49,9 +52,9 @@ printf 'POSTGRES_DB=qrcode\nPOSTGRES_USER=qrcode\nPOSTGRES_PASSWORD=%s\n' "$(ope
 chmod 600 .env
 ```
 
-Workflow-ul verifică formatul parolei și nu suprascrie `.env`.
-Păstrează același `POSTGRES_PASSWORD` pentru un volum de bază de date deja inițializat;
-schimbarea variabilei nu rotește automat parola din PostgreSQL.
+Workflow-ul nu suprascrie `.env`. Păstrează același `POSTGRES_PASSWORD` pentru un volum
+de bază de date deja inițializat; schimbarea variabilei nu rotește automat parola din
+PostgreSQL.
 
 Generează o cheie SSH dedicată pentru GitHub Actions. În PowerShell:
 

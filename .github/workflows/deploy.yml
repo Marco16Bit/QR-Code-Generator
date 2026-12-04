@@ -87,7 +87,7 @@ jobs:
           # DEPLOY_PATH was validated before being interpolated into this SSH command.
           # shellcheck disable=SC2029
           ssh qr-atelier-deploy \
-            "sudo -n chown -R ubuntu:ubuntu '$DEPLOY_PATH' && cd '$DEPLOY_PATH' && git pull --ff-only origin main && if ! grep -Eq '^POSTGRES_PASSWORD=[0-9a-fA-F]{64}$' .env; then echo 'Create .env with a 64-character hexadecimal POSTGRES_PASSWORD first.' >&2; exit 1; fi && sudo -n docker compose up -d --build --remove-orphans --wait --wait-timeout 120"
+            "sudo -n chown -R ubuntu:ubuntu '$DEPLOY_PATH' && cd '$DEPLOY_PATH' && git pull --ff-only origin main && sudo -n docker compose up -d --build --remove-orphans --wait --wait-timeout 120"
 
       - name: Remove temporary SSH credentials
         if: always()
