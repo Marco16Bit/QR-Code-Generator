@@ -69,7 +69,7 @@ jobs:
           cat > "$HOME/.ssh/config" <<EOF
           Host qr-atelier-deploy
             HostName $DEPLOY_SSH_HOST
-            User root
+            User ubuntu
             Port $DEPLOY_SSH_PORT
             IdentityFile ~/.ssh/qr-atelier-deploy
             IdentitiesOnly yes
@@ -87,7 +87,7 @@ jobs:
           # DEPLOY_PATH was validated before being interpolated into this SSH command.
           # shellcheck disable=SC2029
           ssh qr-atelier-deploy \
-            "cd '$DEPLOY_PATH' && git -c safe.directory='$DEPLOY_PATH' pull --ff-only origin main && if ! grep -Eq '^POSTGRES_PASSWORD=[0-9a-fA-F]{64}$' .env; then echo 'Create .env with a 64-character hexadecimal POSTGRES_PASSWORD first.' >&2; exit 1; fi && docker compose up -d --build --remove-orphans --wait --wait-timeout 120"
+            "cd '$DEPLOY_PATH' && git -c safe.directory='$DEPLOY_PATH' pull --ff-only origin main && if ! grep -Eq '^POSTGRES_PASSWORD=[0-9a-fA-F]{64}$' .env; then echo 'Create .env with a 64-character hexadecimal POSTGRES_PASSWORD first.' >&2; exit 1; fi && sudo -n docker compose up -d --build --remove-orphans --wait --wait-timeout 120"
 
       - name: Remove temporary SSH credentials
         if: always()
