@@ -87,7 +87,7 @@ jobs:
           # DEPLOY_PATH was validated before being interpolated into this SSH command.
           # shellcheck disable=SC2029
           ssh qr-atelier-deploy \
-            "sudo -n chown -R ubuntu:ubuntu '$DEPLOY_PATH' && cd '$DEPLOY_PATH' && git pull --ff-only origin main && sudo -n docker compose up -d --build --remove-orphans --wait --wait-timeout 120"
+            "sudo -n chown -R ubuntu:ubuntu '$DEPLOY_PATH' && cd '$DEPLOY_PATH' && git pull --ff-only origin main && if docker info >/dev/null 2>&1 && docker compose version >/dev/null 2>&1; then docker compose up -d --build --remove-orphans --wait --wait-timeout 120; elif sudo -n docker info >/dev/null 2>&1 && sudo -n docker compose version >/dev/null 2>&1; then sudo -n docker compose up -d --build --remove-orphans --wait --wait-timeout 120; else echo 'Docker Compose v2 is unavailable to ubuntu and root; install the Docker Compose plugin.' >&2; exit 1; fi"
 
       - name: Remove temporary SSH credentials
         if: always()

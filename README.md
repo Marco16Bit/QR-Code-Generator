@@ -26,9 +26,10 @@ rulează `git pull --ff-only origin main`, apoi `docker compose up`. Nu șterge 
 PostgreSQL. Cheile private nu trebuie comise în repository.
 
 VPS-ul trebuie să aibă Git, Docker Engine și Docker Compose v2.20+. Workflow-ul se
-conectează ca utilizatorul `ubuntu`, conform configurației VPS-ului. Clonează repository-ul
-în directorul folosit de workflow, de exemplu. Utilizatorul trebuie să poată rula
-comenzile `sudo -n` folosite de workflow fără prompt de parolă.
+conectează ca utilizatorul `ubuntu`. Compose trebuie să fie disponibil pentru acesta
+sau prin `sudo -n`; clonează repository-ul în directorul folosit de workflow, de exemplu.
+Utilizatorul trebuie să poată rula comenzile `sudo -n` folosite de workflow fără prompt
+de parolă.
 
 ```sh
 git clone https://github.com/Marco16Bit/QR-Code-Generator.git /opt/qr-code-generator
