@@ -27,6 +27,15 @@
         <form id="qr-form" class="generator-card">
           <label for="content">Text sau adresă URL</label>
           <textarea id="content" name="content" placeholder="https://exemplu.ro" required></textarea>
+          <label for="expiration">Marchează ca expirat după</label>
+          <select id="expiration" name="expiration">
+            <option value="never">Întotdeauna</option>
+            <option value="1">1 zi</option>
+            <option value="3">3 zile</option>
+            <option value="5">5 zile</option>
+            <option value="7">7 zile</option>
+          </select>
+          <p id="expiration-hint" class="expiration-hint"></p>
           <div class="form-footer">
             <span id="char-count">0 / 2048 octeți</span>
             <button id="generate-button" type="submit">
@@ -44,6 +53,7 @@
           </div>
           <div id="qr-result" class="qr-result" hidden>
             <div class="qr-image-wrap"><img id="qr-image" alt="Cod QR generat"></div>
+            <p id="expiry-info" class="expiry-info" aria-live="polite"></p>
             <a id="download-link" class="download-link" download="cod-qr.svg">Descarcă SVG <span aria-hidden="true">↓</span></a>
           </div>
         </aside>

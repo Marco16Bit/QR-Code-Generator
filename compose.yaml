@@ -10,6 +10,7 @@ services:
       PGDATABASE: qrcode
       PGUSER: qrcode
       PGPASSWORD: qrcode_dev_password
+      PUBLIC_BASE_URL: "${PUBLIC_BASE_URL:-http://localhost:8080}"
     depends_on:
       db:
         condition: service_healthy
