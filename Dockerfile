@@ -1,31 +1,28 @@
-FROM debian:bookworm-slim AS build
-
-RUN apt-get update && apt-get install -y --no-install-recommends \
-    ca-certificates \
-    cmake \
-    g++ \
-    libpq-dev \
-    make \
-    && rm -rf /var/lib/apt/lists/*
-
-WORKDIR /src
-COPY CMakeLists.txt ./
-COPY src ./src
-RUN cmake -S . -B build -DCMAKE_BUILD_TYPE=Release \
-    && cmake --build build --parallel
-
-FROM debian:bookworm-slim
-
-RUN apt-get update && apt-get install -y --no-install-recommends \
-    ca-certificates \
-    libpq5 \
-    && rm -rf /var/lib/apt/lists/*
+FROM node:22-alpine AS dependencies
 
 WORKDIR /app
-COPY --from=build /src/build/qr-server ./qr-server
-COPY public ./public
-COPY licenses ./licenses
+COPY package.json package-lock.json ./
+RUN npm ci
 
+FROM node:22-alpine AS build
+
+WORKDIR /app
+ENV NEXT_TELEMETRY_DISABLED=1
+COPY --from=dependencies /app/node_modules ./node_modules
+COPY . .
+RUN npm run build
+
+FROM node:22-alpine AS runner
+
+WORKDIR /app
+ENV NODE_ENV=production
+ENV NEXT_TELEMETRY_DISABLED=1
 ENV PORT=8080
+ENV HOSTNAME=0.0.0.0
+
+COPY --from=build /app/public ./public
+COPY --from=build /app/.next/standalone ./
+COPY --from=build /app/.next/static ./.next/static
+
 EXPOSE 8080
-CMD ["./qr-server"]
+CMD ["node", "server.js"]
