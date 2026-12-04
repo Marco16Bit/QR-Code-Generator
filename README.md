@@ -21,24 +21,20 @@ producție, înlocuiește-o cu un secret și adaugă autentificare și TLS.
 ## Deployment automat pe un VPS
 
 Workflow-ul [deploy.yml](./.github/workflows/deploy.yml) rulează la push pe `main`
-sau manual din GitHub Actions. Face build și type-check, se conectează prin SSH la VPS,
-rulează `git pull --ff-only origin main`, apoi `docker compose up`. Nu șterge volumul
-PostgreSQL. Cheile private nu trebuie comise în repository.
+sau manual din GitHub Actions. Se conectează prin SSH ca `ubuntu`, trece la root,
+intră în `DEPLOY_PATH`, rulează `git pull --ff-only origin main` și apoi
+`docker-compose up -d --build`. Build-ul are loc pe VPS. Volumul PostgreSQL nu este
+șters. Cheile private nu trebuie comise în repository.
 
-VPS-ul trebuie să aibă Git, Docker Engine și Docker Compose v2.20+. Workflow-ul se
-conectează ca utilizatorul `ubuntu`. Compose trebuie să fie disponibil pentru acesta
-sau prin `sudo -n`; clonează repository-ul în directorul folosit de workflow, de exemplu.
-Utilizatorul trebuie să poată rula comenzile `sudo -n` folosite de workflow fără prompt
-de parolă.
+VPS-ul trebuie să aibă Git, Docker Engine, comanda `docker-compose` disponibilă pentru
+root și acces `sudo` fără parolă pentru utilizatorul `ubuntu`. Clonează repository-ul
+în directorul folosit de workflow, de exemplu:
 
 ```sh
 git clone https://github.com/Marco16Bit/QR-Code-Generator.git /opt/qr-code-generator
 ```
 
-Înainte de `git pull`, workflow-ul schimbă proprietarul directorului de deployment în
-`ubuntu`, astfel încât Git să poată scrie în `.git/FETCH_HEAD` și actualiza fișierele.
-
-Pentru un repository privat, configurează pentru utilizatorul `ubuntu` o cheie SSH
+Pentru un repository privat, configurează pentru utilizatorul `root` o cheie SSH
 read-only ca deploy key în GitHub, apoi clonează folosind URL-ul SSH. Această cheie
 VPS→GitHub este separată de cheia GitHub Actions→VPS din secrets.
 

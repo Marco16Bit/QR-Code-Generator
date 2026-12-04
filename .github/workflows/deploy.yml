@@ -17,21 +17,7 @@ jobs:
   deploy:
     runs-on: ubuntu-latest
     steps:
-      - name: Check out repository
-        uses: actions/checkout@v4
-
-      - name: Set up Node.js
-        uses: actions/setup-node@v4
-        with:
-          node-version: 22
-          cache: npm
-
-      - name: Build and type-check
-        run: |
-          npm ci
-          npm run build
-
-      - name: Configure SSH
+      - name: Pull and restart application over SSH
         shell: bash
         env:
           DEPLOY_SSH_HOST: ${{ secrets.DEPLOY_SSH_HOST }}
@@ -63,32 +49,18 @@ jobs:
           }
 
           install -m 700 -d "$HOME/.ssh"
+          trap 'rm -f "$HOME/.ssh/qr-atelier-deploy"' EXIT
           printf '%s\n' "$DEPLOY_SSH_PRIVATE_KEY" > "$HOME/.ssh/qr-atelier-deploy"
           chmod 600 "$HOME/.ssh/qr-atelier-deploy"
           ssh-keygen -y -f "$HOME/.ssh/qr-atelier-deploy" >/dev/null
-          cat > "$HOME/.ssh/config" <<EOF
-          Host qr-atelier-deploy
-            HostName $DEPLOY_SSH_HOST
-            User ubuntu
-            Port $DEPLOY_SSH_PORT
-            IdentityFile ~/.ssh/qr-atelier-deploy
-            IdentitiesOnly yes
-            BatchMode yes
-            StrictHostKeyChecking accept-new
-          EOF
-          chmod 600 "$HOME/.ssh/config"
-
-      - name: Pull latest commit and deploy with Docker Compose
-        shell: bash
-        env:
-          DEPLOY_PATH: ${{ secrets.DEPLOY_PATH }}
-        run: |
-          set -euo pipefail
-          # DEPLOY_PATH was validated before being interpolated into this SSH command.
+          remote_command="sudo -i bash -lc 'cd \"$DEPLOY_PATH\" && git -c safe.directory=\"$DEPLOY_PATH\" pull --ff-only origin main && docker-compose up -d --build'"
+          # DEPLOY_PATH was validated above before being interpolated into this remote command.
           # shellcheck disable=SC2029
-          ssh qr-atelier-deploy \
-            "sudo -n chown -R ubuntu:ubuntu '$DEPLOY_PATH' && cd '$DEPLOY_PATH' && git pull --ff-only origin main && if docker info >/dev/null 2>&1 && docker compose version >/dev/null 2>&1; then docker compose up -d --build --remove-orphans --wait --wait-timeout 120; elif sudo -n docker info >/dev/null 2>&1 && sudo -n docker compose version >/dev/null 2>&1; then sudo -n docker compose up -d --build --remove-orphans --wait --wait-timeout 120; else echo 'Docker Compose v2 is unavailable to ubuntu and root; install the Docker Compose plugin.' >&2; exit 1; fi"
-
-      - name: Remove temporary SSH credentials
-        if: always()
-        run: rm -f "$HOME/.ssh/qr-atelier-deploy" "$HOME/.ssh/config"
+          ssh \
+            -i "$HOME/.ssh/qr-atelier-deploy" \
+            -p "$DEPLOY_SSH_PORT" \
+            -o IdentitiesOnly=yes \
+            -o BatchMode=yes \
+            -o StrictHostKeyChecking=accept-new \
+            "ubuntu@$DEPLOY_SSH_HOST" \
+            "$remote_command"
