@@ -27,16 +27,15 @@ PostgreSQL. Cheile private nu trebuie comise în repository.
 
 VPS-ul trebuie să aibă Git, Docker Engine și Docker Compose v2.20+. Workflow-ul se
 conectează ca utilizatorul `ubuntu`, conform configurației VPS-ului. Clonează repository-ul
-ca `ubuntu` în directorul folosit de workflow, de exemplu. Utilizatorul trebuie să
-poată scrie în acel director și să ruleze `sudo -n docker compose` fără prompt de parolă.
+în directorul folosit de workflow, de exemplu. Utilizatorul trebuie să poată rula
+comenzile `sudo -n` folosite de workflow fără prompt de parolă.
 
 ```sh
 git clone https://github.com/Marco16Bit/QR-Code-Generator.git /opt/qr-code-generator
 ```
 
-Pentru checkout-uri existente create de root, schimbă proprietarul o singură dată:
-`sudo chown -R ubuntu:ubuntu /opt/qr-code-generator`. Parametrul `safe.directory` din
-workflow rezolvă verificarea Git, dar nu înlocuiește permisiunile de scriere.
+Înainte de `git pull`, workflow-ul schimbă proprietarul directorului de deployment în
+`ubuntu`, astfel încât Git să poată scrie în `.git/FETCH_HEAD` și actualiza fișierele.
 
 Pentru un repository privat, configurează pentru utilizatorul `ubuntu` o cheie SSH
 read-only ca deploy key în GitHub, apoi clonează folosind URL-ul SSH. Această cheie
